@@ -21,6 +21,8 @@ app.set('trust proxy', 1);
 // Middleware
 const allowedOrigins = [
   process.env.FRONTEND_URL,
+  process.env.CLIENT_URL,
+  'https://ai-quiz-ruddy.vercel.app',
   'http://localhost:5173',
   'http://localhost:3000'
 ].filter(Boolean);
@@ -28,10 +30,16 @@ const allowedOrigins = [
 app.use(cors({
   origin: function (origin, callback) {
     if (!origin) return callback(null, true);
-    if (process.env.NODE_ENV !== 'production' || allowedOrigins.includes(origin)) {
-      return callback(null, true);
+    
+    // Normalize trailing slashes
+    const normalizedOrigin = origin.replace(/\/$/, '');
+    const isAllowed = process.env.NODE_ENV !== 'production' || 
+                      allowedOrigins.some(o => o.replace(/\/$/, '') === normalizedOrigin);
+                      
+    if (isAllowed) {
+      callback(null, true);
     } else {
-      return callback(new Error('Not allowed by CORS'));
+      callback(null, false); // Block origin via CORS response without crashing the express server
     }
   },
   credentials: true,
